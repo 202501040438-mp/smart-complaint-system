@@ -9,6 +9,10 @@ from nltk.tokenize import word_tokenize
 BASE_DIR = os.path.dirname(os.path.abspath(__file__))
 MODEL_PATH = os.path.join(BASE_DIR, "complaint_model.pkl")
 
+for _nltk_dir in (os.path.join(BASE_DIR, "nltk_data"), "/tmp/nltk_data"):
+    if _nltk_dir not in nltk.data.path:
+        nltk.data.path.insert(0, _nltk_dir)
+
 # Department mapping for the 7 complaint categories.
 DEPARTMENTS = {
     "Electrical": "Electrical Maintenance",
@@ -20,7 +24,27 @@ DEPARTMENTS = {
     "Infrastructure": "Facilities/Maintenance",
 }
 
-STOP_WORDS = set(stopwords.words("english"))
+
+# Ensure required NLTK corpora exist locally or download them into ./nltk_data.
+def get_stopwords():
+    try:
+        nltk.data.find("tokenizers/punkt_tab")
+        return set(stopwords.words("english"))
+    except LookupError:
+        target_dir = os.path.join(BASE_DIR, "nltk_data")
+        try:
+            os.makedirs(target_dir, exist_ok=True)
+        except OSError:
+            target_dir = "/tmp/nltk_data"
+            os.makedirs(target_dir, exist_ok=True)
+        if target_dir not in nltk.data.path:
+            nltk.data.path.insert(0, target_dir)
+        for pkg in ("stopwords", "punkt", "punkt_tab"):
+            nltk.download(pkg, download_dir=target_dir, quiet=True)
+        return set(stopwords.words("english"))
+
+
+STOP_WORDS = get_stopwords()
 
 
 # Clean complaint text using lowercase, NLTK tokenization, and stopword removal.

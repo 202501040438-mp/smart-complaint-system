@@ -1,4 +1,5 @@
 import os
+import shutil
 import sqlite3
 
 BASE_DIR = os.path.dirname(os.path.abspath(__file__))
@@ -24,8 +25,20 @@ def get_setting(key, default=""):
     return os.getenv(key, default)
 
 
+# Resolve a writable SQLite path (uses /tmp/database.db on read-only Vercel).
+def get_db_path():
+    load_local_env()
+    if os.getenv("DATABASE_PATH"):
+        return os.getenv("DATABASE_PATH")
+    if os.getenv("VERCEL"):
+        tmp_db = "/tmp/database.db"
+        bundled_db = os.path.join(BASE_DIR, "database.db")
+        if not os.path.exists(tmp_db) and os.path.exists(bundled_db):
+            shutil.copyfile(bundled_db, tmp_db)
+        return tmp_db
+    return os.path.join(BASE_DIR, "database.db")
+
+
 # Open a SQLite connection to the active database path.
 def get_db():
-    load_local_env()
-    db_path = os.getenv("DATABASE_PATH", os.path.join(BASE_DIR, "database.db"))
-    return sqlite3.connect(db_path)
+    return sqlite3.connect(get_db_path())

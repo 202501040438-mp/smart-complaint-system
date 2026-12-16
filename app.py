@@ -1,3 +1,5 @@
+import os
+
 from flask import Flask, flash, jsonify, redirect, render_template, request, session, url_for
 
 from admin_routes import admin_bp
@@ -14,12 +16,15 @@ from db import get_db, get_setting
 from escalation import fetch_escalation_logs, get_level_label, get_virtual_now, run_escalation_check
 from migrate import migrate_database
 from ml_utils import load_model
+from seed import run_seed
 
 app = Flask(__name__)
 app.secret_key = get_setting("SECRET_KEY", "local-development-key-change-before-deployment")
 app.register_blueprint(admin_bp)
 model = load_model()
 migrate_database()
+if os.getenv("VERCEL"):
+    run_seed()
 
 
 # Render the public home page with overview, 3 steps, and escalation note.
